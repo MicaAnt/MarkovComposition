@@ -1,0 +1,15 @@
+# conteudo local, fora do github (resumos/docs de sessao com IA, rascunhos superados)
+quarentena/
+
+# soundfont de terceiros -- pesado demais pro git, baixar separadamente
+FluidR3_GM.sf2
+
+# renders de audio (regeneraveis rodando o .csd)
+*.wav
+*.aif
+
+# trace CSV (regeneravel rodando o .csd)
+matrizGenerativa/trace_*.csv
+
+# macOS
+.DS_Store
