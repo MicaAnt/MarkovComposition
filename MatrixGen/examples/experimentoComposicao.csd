@@ -11,7 +11,7 @@ nchnls = 2
 
 seed 12345   ; determinismo -- mesma seed, mesma peca sempre
 
-giSf  sfload "../FluidR3_GM.sf2"
+giSf  sfload "../../FluidR3_GM.sf2"
 giPre sfpreset 0, 0, giSf, 1
 
 ; --- material (dados) ---
@@ -28,10 +28,17 @@ giLine3Rhy ftgen 0, 0, -20, -2, 0.3,0.1,0.3,0.1,-0.2,  0.3,0.2,0.1,0.3,0.1,  0.2
 giMatBankDefault   ftgen 0, 0, -4, -2, 0, 0, 0, 0   ; preenchido no instr Setup: estado -> tabela de ritmo
 giPitchBankDefault ftgen 0, 0, -4, -2, 0, 0, 0, 0   ; preenchido no instr Setup: estado -> tabela de pitch
 giPitchBankAlt ftgen 0, 0, -4, -2, 0, 0, 0, 0   ; preenchido no instr Setup: 2a metade da peca
+giModeBankDefault  ftgen 0, 0, -4, -2, 0, 0, 0, 0   ; preenchido no instr Setup: estado -> modo de selecao de variante
+giSlotsBankDefault ftgen 0, 0, -4, -2, 5, 5, 5, 5   ; estado -> quantos slots tem cada variante (5, igual pros 4 estados)
+
+giSeqOrderBank ftgen 0, 0, -4, -2, 0, 0, 0, 0   ; preenchido no instr Setup: estado -> tabela de ordem atual
+giSeqPosBank   ftgen 0, 0, -4, -2, 0, 0, 0, 0   ; posicao atual por estado (comeca em 0)
 
 giN init 4   ; usado pelas UDOs do modulo de matrizes (matrix_udos.orc)
 giMatBank   init 0   ; setado por instr Setup / PlayMetaChain antes de cada PlayChain
 giPitchBank init 0   ; idem, agora tambem por estado (nao mais uma tabela unica pra peca toda)
+giModeBank  init 0   ; idem, modo de selecao de variante por estado
+giSlotsBank init 0   ; idem, quantos slots tem cada variante do estado
 giPlayInstr init 1   ; setado por instr Setup
 
 ; --- matrizes-base (dados) ---
@@ -44,10 +51,10 @@ giMatBase ftgen 0, 0, -16, -2,  0.50, 0.20, 0.15, 0.15, \
 ; --- meta (dados): 2 meta-estados, cada um privilegia uma linha diferente ---
 giMetaTrans ftgen 0, 0, -4, -2,  0.3, 0.7, \
                                  0.7, 0.3
-giPlanTab   ftgen 0, 0, -12, -2, 0,0,0,0,0,0,  0,0,0,0,0,0   ; preenchido no instr Setup
+giPlanTab   ftgen 0, 0, -16, -2, 0,0,0,0,0,0,0,0,  0,0,0,0,0,0,0,0   ; preenchido no instr Setup
 
-#include "matrix_udos.orc"
-#include "composition_udos.orc"
+#include "../orc/matrix_udos.orc"
+#include "../orc/composition_udos.orc"
 
 ; instr 1: toca UMA nota de piano (identico ao experimento5.csd)
 instr 1
@@ -87,21 +94,35 @@ instr Setup
   ; matriz derivada do modulo: giMatBase rotacionada -- privilegia LINHA 1
   giMatShift1 MatRotate giMatBase, 1, 0
 
-  ; plano da meta-cadeia: [itransTab, iN, iStartState, iMatBank, iPitchBank, iVisits] por meta-estado
-  ; meta-estado 0: usa giMatBase, comeca na linha 0, 2 visitas
+  ; banco de sequencia (modo 0/saco-embaralhado): estado i -> tabela de ordem inicial [0,1,2,3]
+  iOrd0 InitVariantOrder 4
+  tablew iOrd0, 0, giSeqOrderBank
+  iOrd1 InitVariantOrder 4
+  tablew iOrd1, 1, giSeqOrderBank
+  iOrd2 InitVariantOrder 4
+  tablew iOrd2, 2, giSeqOrderBank
+  iOrd3 InitVariantOrder 4
+  tablew iOrd3, 3, giSeqOrderBank
+
+  ; plano da meta-cadeia: [itransTab, iN, iStartState, iMatBank, iPitchBank, iModeBank, iSlotsBank, iVisits] por meta-estado
+  ; meta-estado 0: usa giMatBase, comeca na linha 0, 8 visitas (1 variante por visita agora)
   tablew giMatBase,          0, giPlanTab
   tablew 4,                  1, giPlanTab
   tablew 0,                  2, giPlanTab
   tablew giMatBankDefault,   3, giPlanTab
   tablew giPitchBankDefault, 4, giPlanTab
-  tablew 2,                  5, giPlanTab
-  ; meta-estado 1: usa giMatShift1, comeca na linha 1, 2 visitas
-  tablew giMatShift1,        6, giPlanTab
-  tablew 4,                  7, giPlanTab
-  tablew 1,                  8, giPlanTab
-  tablew giMatBankDefault,   9, giPlanTab
-  tablew giPitchBankDefault, 10, giPlanTab
-  tablew 2,                  11, giPlanTab
+  tablew giModeBankDefault,  5, giPlanTab
+  tablew giSlotsBankDefault, 6, giPlanTab
+  tablew 8,                  7, giPlanTab
+  ; meta-estado 1: usa giMatShift1, comeca na linha 1, 8 visitas
+  tablew giMatShift1,        8, giPlanTab
+  tablew 4,                  9, giPlanTab
+  tablew 1,                  10, giPlanTab
+  tablew giMatBankDefault,   11, giPlanTab
+  tablew giPitchBankDefault, 12, giPlanTab
+  tablew giModeBankDefault,  13, giPlanTab
+  tablew giSlotsBankDefault, 14, giPlanTab
+  tablew 8,                  15, giPlanTab
 
   turnoff
 endin
@@ -115,11 +136,13 @@ instr PecaProcedural
   itime = p2   ; tempo absoluto da partitura -- comeca de quando este instr foi disparado
   giMatBank   = giMatBankDefault    ; modo procedural: quem compoe seta o material a mao
   giPitchBank = giPitchBankDefault  ; 1a metade: giPitchLow / giPitchHigh
-  itime = PlayChain(giMatBase, 4, 0, 2, itime, ipan)
+  giModeBank  = giModeBankDefault
+  giSlotsBank = giSlotsBankDefault
+  itime, iLastState PlayChain giMatBase, 4, 0, 8, itime, ipan
 
   giPitchBank = giPitchBankAlt      ; 2a metade: giPitchHigh / giPitchUnique
-  itime = PlayChain(giMatShift1, 4, 1, 2, itime, ipan)
-  itime = PlayChain(giMatBase, 4, 2, 2, itime, ipan)
+  itime, iLastState PlayChain giMatShift1, 4, 1, 8, itime, ipan
+  itime, iLastState PlayChain giMatBase, 4, 2, 8, itime, ipan
 endin
 
 ; instr PecaMeta: modo meta-cadeia -- PlayMetaChain navega giMetaTrans,

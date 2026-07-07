@@ -25,30 +25,8 @@ giMatB ftgen 0, 0, giN*giN, -2, \
   0.1, 0.2, 0.4, 0.3, \
   0.3, 0.1, 0.2, 0.4
 
-#include "matrix_udos.orc"
-
-; ---- utilitário só pra este teste: imprime uma matriz NxN e a soma de cada linha ----
-opcode PrintMat, 0, iS
-  iTab, Slabel xin
-  prints "%s\n", Slabel
-  irow = 0
-  until irow == giN do
-    icol = 0
-    Sline = ""
-    isum = 0
-    until icol == giN do
-      indx = irow * giN + icol
-      ival table indx, iTab
-      Sline strcat Sline, sprintf("%.3f ", ival)
-      isum = isum + ival
-      icol += 1
-    od
-    Sline strcat Sline, sprintf("  (soma: %.3f)", isum)
-    prints "%s\n", Sline
-    irow += 1
-  od
-  prints "\n"
-endop
+#include "../orc/matrix_udos.orc"
+#include "../orc/utilFunctions.orc"
 
 instr 1
   prints "=== MatInterp linear, pos=0 (deve ser igual a A) ===\n"

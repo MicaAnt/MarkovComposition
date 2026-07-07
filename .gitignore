@@ -4,12 +4,17 @@ quarentena/
 # soundfont de terceiros -- pesado demais pro git, baixar separadamente
 FluidR3_GM.sf2
 
-# renders de audio (regeneraveis rodando o .csd)
+# renders de audio (regeneraveis rodando o .csd) -- excecao: audio das
+# composicoes finais, que fica commitado pra revisor ouvir sem rodar Csound
 *.wav
+!MatrixGen/compositions/audio/*.wav
 *.aif
 
 # trace CSV (regeneravel rodando o .csd)
-matrizGenerativa/trace_*.csv
+MatrixGen/**/trace_*.csv
+
+# subproduto de teste (regeneravel rodando test_biased_matrix.csd)
+MatrixGen/examples/matrizes_geradas.txt
 
 # macOS
 .DS_Store

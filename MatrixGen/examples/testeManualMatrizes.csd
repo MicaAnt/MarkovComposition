@@ -20,26 +20,8 @@ giMatB ftgen 0, 0, giN*giN, -2, \
   0.1, 0.2, 0.4, 0.3, \
   0.3, 0.1, 0.2, 0.4
 
-  #include "matrix_udos.orc"
-
-  opcode PrintMat, 0, iS
-  iTab, Slabel xin
-  prints "%s\n", Slabel
-  irow = 0
-  until irow == giN do
-    icol = 0
-    Sline = ""
-    until icol == giN do
-      indx = irow * giN + icol
-      ival table indx, iTab
-      Sline strcat Sline, sprintf("%.3f ", ival)
-      icol += 1
-    od
-    prints "%s\n", Sline
-    irow += 1
-  od
-  prints "\n"
-  endop
+  #include "../orc/matrix_udos.orc"
+  #include "../orc/utilFunctions.orc"
 
   instr 1
     iN = p4 ; qual das 10 interpolacoes voce quer ver (0 a 9)

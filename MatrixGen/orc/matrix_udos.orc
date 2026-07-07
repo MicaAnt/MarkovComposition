@@ -157,3 +157,83 @@ od
 
 xout iTabOut
 endop
+
+; ------------------------------------------------------------
+; BuildBiasedMatrix - generates a transition matrix from affinity
+; scores instead of hand-typed probabilities. Each cell gets a
+; score, which softmax turns into a valid probability distribution
+; (every row sums to 1):
+;
+;   score[i][j] = targetBoost[j] + (selfBoost[i] if i == j else 0)
+;   p[i][j]     = exp(score[i][j] / iTemperature) / (row sum of exp)
+;
+; iTabOut  BuildBiasedMatrix  iTargetBoostTab, iSelfBoostTab, iTemperature
+;
+;   iTargetBoostTab : f-table (size giN) -- cell j = bonus applied to
+;                     column j in EVERY row (a general "pull" toward
+;                     state j, from any origin). 0 = no bonus.
+;   iSelfBoostTab   : f-table (size giN) -- cell i = extra bonus
+;                     applied only at [i,i] (a tendency for state i
+;                     to stay in itself). 0 = no bonus.
+;   iTemperature    : controls how sharp the result is -- low values
+;                     let the scores dominate (more extreme/peaked
+;                     rows), high values flatten everything toward
+;                     uniform.
+;
+; A cell with no boost at all still gets a nonzero score (0) and
+; therefore a nonzero probability after softmax -- there is no
+; separate "baseline" parameter, it falls out of the normalization
+; automatically (every state stays reachable, avoiding hard zeros).
+;
+; Returns the table number of a newly generated f-table.
+; ------------------------------------------------------------
+opcode BuildBiasedMatrix, i, iii
+
+iTargetBoostTab, iSelfBoostTab, iTemperature xin
+
+iSize = giN * giN
+iTabOut ftgen 0, 0, -iSize, -2, 0
+
+; ---- pass 1: score -> exp(score/T) per cell ----
+irow = 0
+until irow == giN do
+    icol = 0
+    until icol == giN do
+        itbias table icol, iTargetBoostTab
+        if irow == icol then
+            iself table irow, iSelfBoostTab
+        else
+            iself = 0
+        endif
+        iscore = itbias + iself
+        ival = exp(iscore / iTemperature)
+        tablew ival, irow * giN + icol, iTabOut
+        icol += 1
+    od
+    irow += 1
+od
+
+; ---- pass 2: renormalize each row so it sums to 1 (same pattern as MatInterp) ----
+irow = 0
+until irow == giN do
+    isum = 0
+    icol = 0
+    until icol == giN do
+        indx2 = irow * giN + icol
+        ival2 table indx2, iTabOut
+        isum = isum + ival2
+        icol += 1
+    od
+    icol = 0
+    until icol == giN do
+        indx2 = irow * giN + icol
+        ival2 table indx2, iTabOut
+        ival2 = ival2 / isum
+        tablew ival2, indx2, iTabOut
+        icol += 1
+    od
+    irow += 1
+od
+
+xout iTabOut
+endop
