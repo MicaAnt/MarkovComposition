@@ -4,8 +4,7 @@ Generative musical composition in Csound: a toolkit for building families of
 Markov transition matrices from a few base matrices (interpolation, entropy
 relaxation, rotation), plus a composition engine that plays Markov chains
 over musical material using them. Demonstrated on the microtonal Markov
-material from *Gestos: uma homenagem a Jaques Morelenbaum* (Micael Antunes,
-2022).
+material from [ocultado].
 
 ## Structure
 
